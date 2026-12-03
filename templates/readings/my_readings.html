@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+{% block title %}我的记录 · 月相塔罗{% endblock %}
+{% block tab_history %}is-active{% endblock %}
+
+{% block content %}
+<section class="view view--history">
+  <header class="page-header">
+    <h1>📜 我的记录</h1>
+    <p class="tagline">共 {{ total_count }} 条</p>
+  </header>
+
+  <!-- 筛选栏 -->
+  <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px;">
+    <form method="get" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <input type="search" name="q" placeholder="搜索关键词..." value="{{ q }}"
+             style="flex:1;min-width:150px;height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--gold-lo);background:rgba(10,8,24,.6);color:var(--ink);"/>
+      <select name="theme" style="height:40px;padding:0 10px;border-radius:10px;border:1px solid var(--gold-lo);background:rgba(10,8,24,.6);color:var(--ink);">
+        <option value="">全部主题</option>
+        {% for t in themes %}
+          <option value="{{ t.key }}" {% if theme == t.key %}selected{% endif %}>{{ t.emoji }} {{ t.label }}</option>
+        {% endfor %}
+      </select>
+      <input type="date" name="date_from" value="{{ date_from }}"
+             style="height:40px;padding:0 8px;border-radius:10px;border:1px solid var(--gold-lo);background:rgba(10,8,24,.6);color:var(--ink);"/>
+      <span style="color:var(--ink-dim);">~</span>
+      <input type="date" name="date_to" value="{{ date_to }}"
+             style="height:40px;padding:0 8px;border-radius:10px;border:1px solid var(--gold-lo);background:rgba(10,8,24,.6);color:var(--ink);"/>
+      <button type="submit" class="btn btn--ghost" style="min-height:40px;">筛选</button>
+      <a href="{% url 'readings:my_list' %}" class="btn btn--ghost" style="min-height:40px;">重置</a>
+    </form>
+  </div>
+
+  <!-- 记录列表 -->
+  <div class="history-list">
+    {% regroup readings by batch_id as groups %}
+    {% for group in groups %}
+      {% with first=group.list.0 %}
+      <div class="history-item">
+        <div class="h-top">
+          <span class="h-date">{{ first.created_at|date:"Y-m-d H:i" }}</span>
+          <span class="h-spread">
+            {% for t in themes %}{% if t.key == first.theme %}{{ t.emoji }} {{ t.label }}{% endif %}{% endfor %}
+            · {{ first.get_spread_display }}
+          </span>
+        </div>
+        {% if first.question %}<div class="h-q">💬 {{ first.question }}</div>{% endif %}
+        <div class="h-cards">
+          {% for r in group.list %}
+            <span>
+              {{ r.card.name_cn }}{% if r.is_reversed %}（逆）{% endif %}
+              {% if not forloop.last %}, {% endif %}
+            </span>
+          {% endfor %}
+        </div>
+        <div class="h-actions">
+          <a href="{% url 'readings:detail' first.pk %}">👁 查看详情</a>
+          <button onclick="confirmDelete('{{ first.pk }}','{{ first.batch_id }}')" style="border-color:var(--danger);color:var(--danger);">🗑 删除</button>
+        </div>
+      </div>
+      {% endwith %}
+    {% empty %}
+      <div class="empty-hint">还没有记录，去<a href="{% url 'readings:divine' %}" style="color:var(--gold-hi);">占卜一张</a>吧～</div>
+    {% endfor %}
+  </div>
+
+  <!-- 分页 -->
+  {% if is_paginated %}
+  <div style="display:flex;justify-content:center;gap:8px;margin:20px 0;">
+    {% if page_obj.has_previous %}
+      <a href="?page={{ page_obj.previous_page_number }}{% if q %}&q={{ q }}{% endif %}{% if theme %}&theme={{ theme }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}"
+         class="lib-filter">上一页</a>
+    {% endif %}
+    <span class="lib-filter is-active">{{ page_obj.number }} / {{ paginator.num_pages }}</span>
+    {% if page_obj.has_next %}
+      <a href="?page={{ page_obj.next_page_number }}{% if q %}&q={{ q }}{% endif %}{% if theme %}&theme={{ theme }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}"
+         class="lib-filter">下一页</a>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <!-- 删除确认 JS -->
+  <script>
+    async function confirmDelete(pk, batchId){
+      if(!confirm('删除这条记录？')) return;
+      const formData = new FormData();
+      formData.append('batch', 'true');  // 默认删除整个批次
+      formData.append('csrfmiddlewaretoken', window.djangoCSRF());
+      const resp = await fetch(`/readings/${pk}/delete/`, {
+        method:'POST', headers:{'X-CSRFToken':window.djangoCSRF()}, body:formData
+      });
+      const d = await resp.json().catch(()=>({}));
+      if(d.ok){ window.location.reload(); }
+      else{ alert('删除失败'); }
+    }
+  </script>
+</section>
+{% endblock %}

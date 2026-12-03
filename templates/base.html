@@ -1,0 +1,68 @@
+{% load static %}<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a0818" />
+  <title>{% block title %}🌙 月相塔罗{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}" />
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+  <!-- 三层星空背景 -->
+  <div class="starfield starfield--d"></div>
+  <div class="starfield starfield--m"></div>
+  <div class="starfield starfield--g"></div>
+  <div class="shooting-star"></div>
+
+  <!-- 主容器 -->
+  <div class="app" id="app">
+
+    <!-- =============== 页面主体 =============== -->
+    {% block content %}{% endblock %}
+
+  </div>
+
+  <!-- =============== 右上角用户入口 =============== -->
+  <button class="user-chip" id="user-chip"
+          onclick="window.location.href='{% if request.user.is_authenticated %}{% url 'accounts:profile' %}{% else %}{% url 'accounts:login' %}{% endif %}'">
+    {% if request.user.is_authenticated %}
+      <span id="user-chip-text">👤 {{ request.user.display_name }}</span>
+    {% else %}
+      <span id="user-chip-text">👤 登录</span>
+    {% endif %}
+  </button>
+
+  <!-- =============== 底部标签栏 =============== -->
+  <nav class="tabbar" aria-label="主导航">
+    <button class="tab {% block tab_daily %}{% endblock %}" onclick="window.location.href='{% url 'daily:today' %}'">
+      <span class="tab-ico">🌙</span><span class="tab-label">今日</span>
+    </button>
+    <button class="tab {% block tab_divine %}{% endblock %}" onclick="window.location.href='{% url 'readings:divine' %}'">
+      <span class="tab-ico">🔮</span><span class="tab-label">占卜</span>
+    </button>
+    <button class="tab {% block tab_library %}{% endblock %}" onclick="window.location.href='{% url 'tarot:card_list' %}'">
+      <span class="tab-ico">📚</span><span class="tab-label">牌库</span>
+    </button>
+    <button class="tab {% block tab_history %}{% endblock %}" onclick="window.location.href='{% url 'readings:my_list' %}'">
+      <span class="tab-ico">📜</span><span class="tab-label">记录</span>
+    </button>
+  </nav>
+
+  <!-- =============== 合规声明 =============== -->
+  <footer class="disclaimer">
+    内容仅供娱乐，不构成任何医疗、法律、投资建议。
+  </footer>
+
+  <!-- CSRF token 供 JS AJAX 使用 -->
+  <script>
+    window.csrfToken = '{% csrf_token %}';
+    const getCookie = (name) => {
+      const v = document.cookie.match('(^|;) ?' + name + '=([^;]*)(;|$)');
+      return v ? v[2] : '';
+    };
+    window.djangoCSRF = () => getCookie('csrftoken') || window.csrfToken;
+  </script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

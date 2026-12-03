@@ -1,0 +1,254 @@
+{% extends 'base.html' %}
+{% block title %}占卜 · 月相塔罗{% endblock %}
+{% block tab_divine %}is-active{% endblock %}
+
+{% block content %}
+<section class="view view--divine">
+  <header class="page-header">
+    <h1>🔮 占卜</h1>
+    <p class="tagline">静心想一个问题…</p>
+  </header>
+
+  <!-- Stage 1：主题选择 -->
+  <div class="stage" id="stage-theme">
+    <p class="stage-title">选一个主题</p>
+    <div class="chip-row" id="theme-chips">
+      {% for t in themes %}
+        <button class="chip" data-theme="{{ t.key }}">{{ t.emoji }} {{ t.label }}</button>
+      {% endfor %}
+    </div>
+    <button class="btn btn--ghost" id="divine-skip-theme">跳过主题</button>
+  </div>
+
+  <!-- Stage 2：阵型选择 -->
+  <div class="stage" id="stage-spread" hidden>
+    <p class="stage-title">选一个阵型</p>
+    <div class="spread-cards" id="spread-cards">
+      {% for s in spreads %}
+        <button class="spread-card" data-spread="{{ s.key }}" data-count="{{ s.count }}">
+          <strong>{{ s.label }}</strong>
+          <span>{{ s.sub }}</span>
+        </button>
+      {% endfor %}
+    </div>
+    <button class="btn btn--ghost" id="divine-back-theme">← 返回</button>
+  </div>
+
+  <!-- Stage 3：问题输入 -->
+  <div class="stage" id="stage-question" hidden>
+    <label class="stage-title" for="question-input">你的问题（可选）</label>
+    <textarea id="question-input" rows="3" placeholder="比如：我和TA会怎样发展？"></textarea>
+    <div class="settings-row">
+      <label class="switch">
+        <input type="checkbox" id="upright-only" />
+        <span class="switch-slider"></span>
+        <span class="switch-label">只抽正位</span>
+      </label>
+    </div>
+    <button class="btn btn--ghost" id="divine-back-spread">← 返回</button>
+    <button class="btn btn--primary" id="divine-start">开始占卜</button>
+  </div>
+
+  <!-- Stage 4：洗牌 -->
+  <div class="stage" id="stage-shuffle" hidden>
+    <p class="stage-title" id="shuffle-text">✨ 正在洗牌…</p>
+    <div class="shuffle-area" id="shuffle-area"></div>
+    <p class="hint">（双击屏幕可跳过动画）</p>
+  </div>
+
+  <!-- Stage 5：翻牌 + 解读 -->
+  <div class="stage" id="stage-reveal" hidden>
+    <div class="spread-row" id="spread-row"></div>
+    <div class="readings" id="readings"></div>
+    <div class="final-block" id="final-block" hidden>
+      <button class="btn btn--ghost" id="divine-restart">🔄 重新占卜</button>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const POSITION_LABELS = {past:'过去',present:'现在',future:'未来',single:'指引'};
+const state = { theme:'self', spread:'past-present-future', question:'', uprightOnly:false, cards:[] };
+
+// ---------- Stage 切换 ----------
+function showStage(id){ ['theme','spread','question','shuffle','reveal'].forEach(s=>{
+  document.getElementById('stage-'+s).hidden = (s+'') !== id; }); }
+
+// ---------- 洗牌动画 ----------
+function runShuffle(){
+  return new Promise(resolve=>{
+    let skip=false,lastTap=0;
+    const area = document.getElementById('shuffle-area');
+    area.innerHTML = '';
+    const STACK_COUNT=18;
+    const stack = document.createElement('div');
+    stack.className='shuffle-stack'; area.appendChild(stack);
+    const miniCards=[];
+    for(let i=0;i<STACK_COUNT;i++){
+      const el=document.createElement('div');
+      el.style.cssText=`position:absolute;width:70px;height:112px;border-radius:8px;
+        background:linear-gradient(135deg,var(--gold-lo),var(--gold-hi),var(--gold-lo));
+        left:50%;top:50%;transform:translate(-50%,-50%);opacity:0;`;
+      area.appendChild(el); miniCards.push(el);
+    }
+    const dblTap=(e)=>{const now=Date.now();if(now-lastTap<300){skip=true;cleanup();resolve(true);}lastTap=now;};
+    const cleanup=()=>area.removeEventListener('click',dblTap);
+    area.addEventListener('click',dblTap);
+    const scatter=setTimeout(()=>{
+      miniCards.forEach((el,i)=>{
+        const angle=(i/STACK_COUNT)*Math.PI*2, dist=70+Math.random()*40;
+        const tx=Math.cos(angle)*dist, ty=Math.sin(angle)*dist, rot=(Math.random()-.5)*120;
+        el.animate([
+          {transform:'translate(-50%,-50%) scale(.6)',opacity:0},
+          {transform:`translate(calc(-50% + ${tx}px), calc(-50% + ${ty}px)) rotate(${rot}deg) scale(1)`,opacity:1}
+        ],{duration:600,delay:i*20,easing:'ease-out',fill:'forwards'});
+      });
+    },100);
+    const gather=setTimeout(()=>{
+      miniCards.forEach((el,i)=>{
+        const m=getComputedStyle(el).transform;
+        el.animate([
+          {transform:m==='none'?'translate(-50%,-50%)':m,opacity:1},
+          {transform:'translate(-50%,-50%) rotate(0) scale(.9)',opacity:1}
+        ],{duration:600,delay:i*15,easing:'cubic-bezier(.5,-.2,.5,1.2)',fill:'forwards'});
+      });
+    },1200);
+    const end=setTimeout(()=>{ if(!skip){area.innerHTML='';resolve(false);}},2400);
+    const check=setInterval(()=>{ if(skip){clearTimeout(scatter);clearTimeout(gather);clearTimeout(end);clearInterval(check);area.innerHTML='';resolve(true);}},50);
+  });
+}
+
+// ---------- 抽牌 API ----------
+async function apiDraw(){
+  const body = {
+    theme: state.theme, spread: state.spread,
+    question: state.question, upright_only: state.uprightOnly
+  };
+  const resp = await fetch('/api/readings/draw/', {
+    method:'POST',
+    headers:{
+      'Content-Type':'application/json',
+      'X-CSRFToken': window.djangoCSRF()
+    },
+    body: JSON.stringify(body)
+  });
+  if(!resp.ok){ const d=await resp.json().catch(()=>({})); throw new Error(d.error||'抽牌失败'); }
+  return await resp.json();
+}
+
+// ---------- 渲染牌面 ----------
+function cardSimpleHTML(cardInfo, idx){
+  const rev = cardInfo.is_reversed ? 'reversed' : '';
+  const sym = { major:'⭐', wands:'🔥', cups:'💧', swords:'⚡', pentacles:'🪙' }[cardInfo.suit_cn?cardInfo.suit:'major'];
+  return `<div class="card ${rev}" data-idx="${idx}">
+    <div class="card-face card-back">
+      <span class="corner tl"></span><span class="corner tr"></span>
+      <span class="corner bl"></span><span class="corner br"></span>
+    </div>
+    <div class="card-face card-front">
+      <div class="card-svg" style="display:flex;align-items:center;justify-content:center;font-size:50px;">${sym}</div>
+      <div class="card-name">${cardInfo.name_cn}</div>
+      <div class="card-name-en">${cardInfo.name_en}</div>
+    </div>
+  </div>`;
+}
+
+// ---------- 事件绑定 ----------
+document.addEventListener('DOMContentLoaded', ()=>{
+  // 主题
+  document.querySelectorAll('#theme-chips .chip').forEach(b=>{
+    b.onclick=()=>{
+      document.querySelectorAll('#theme-chips .chip').forEach(x=>x.classList.remove('is-active'));
+      b.classList.add('is-active');
+      state.theme=b.dataset.theme;
+      showStage('spread');
+    };
+  });
+  document.getElementById('divine-skip-theme').onclick=()=>{ state.theme='self'; showStage('spread'); };
+  document.getElementById('divine-back-theme').onclick=()=>showStage('theme');
+
+  // 阵型
+  document.querySelectorAll('#spread-cards .spread-card').forEach(b=>{
+    b.onclick=()=>{ state.spread=b.dataset.spread; showStage('question'); };
+  });
+  document.getElementById('divine-back-spread').onclick=()=>showStage('spread');
+
+  // 正逆位开关
+  document.getElementById('upright-only').onchange=e=>{ state.uprightOnly=e.target.checked; };
+
+  // 开始占卜
+  document.getElementById('divine-start').onclick=async ()=>{
+    state.question = document.getElementById('question-input').value.trim();
+    showStage('shuffle');
+    await runShuffle();
+    showStage('reveal');
+    try{
+      const data = await apiDraw();
+      state.cards = data.cards;
+      renderReveal(data);
+    }catch(err){
+      document.getElementById('readings').innerHTML = `<div class="reading-block" style="text-align:center;color:var(--danger);">❌ ${err.message}</div>`;
+      document.getElementById('final-block').hidden = false;
+    }
+  };
+
+  // 翻牌点击事件
+  document.getElementById('spread-row').addEventListener('click', e=>{
+    const cardEl = e.target.closest('.card');
+    if(!cardEl || cardEl.classList.contains('revealed')) return;
+    cardEl.classList.add('flipping','flipped');
+    setTimeout(()=>{ cardEl.classList.add('revealed'); cardEl.classList.remove('flipping'); },650);
+  });
+
+  // 重新占卜
+  document.getElementById('divine-restart').onclick=()=>showStage('theme');
+});
+
+// ---------- 渲染翻牌结果 ----------
+function renderReveal(data){
+  const positions = data.cards.map(c=>c.position);
+  const row = document.getElementById('spread-row');
+  row.innerHTML = '';
+  data.cards.forEach((card,i)=>{
+    setTimeout(()=>{
+      const wrap = document.createElement('div');
+      wrap.style.cssText='display:flex;flex-direction:column;align-items:center;gap:6px;opacity:0;transform:translateY(20px);';
+      wrap.innerHTML = `<span style="font-size:12px;color:var(--gold-lo);letter-spacing:2px;">${data.card_readings[i].pos_label}</span>` + cardSimpleHTML(card, i);
+      row.appendChild(wrap);
+      wrap.animate([{opacity:0,transform:'translateY(20px)'},{opacity:1,transform:'translateY(0)'}],{duration:300,easing:'ease-out',fill:'forwards'});
+    }, i*150);
+  });
+
+  // 渲染解读
+  setTimeout(()=>{
+    const readings = document.getElementById('readings');
+    let html='';
+    data.card_readings.forEach((r,i)=>{
+      const card = data.cards[i];
+      const ori_badge = card.is_reversed
+        ? '<span class="ori-badge ori-rev">逆位</span>'
+        : '<span class="ori-badge ori-up">正位</span>';
+      const kws_html = (card.keywords||[]).map(k=>`<span class="kw">${k}</span>`).join('');
+      html += `<div class="reading-block">
+        <div class="pos-label">${r.pos_label}</div>
+        <div class="card-title">${card.name_cn} ${ori_badge}</div>
+        <p>${r.text}</p>
+        <div class="keywords">${kws_html}</div>
+      </div>`;
+    });
+    readings.innerHTML = html;
+
+    if(data.final_text){
+      setTimeout(()=>{
+        readings.innerHTML += `<div class="reading-block"><div class="pos-label">综合解读 · ${data.final_style}</div><p style="white-space:pre-wrap;">${data.final_text}</p></div>`;
+        document.getElementById('final-block').hidden = false;
+      }, 600);
+    } else {
+      document.getElementById('final-block').hidden = false;
+    }
+  }, 400);
+}
+</script>
+{% endblock %}

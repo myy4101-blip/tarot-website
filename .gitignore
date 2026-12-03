@@ -1,35 +1,54 @@
-# 依赖
+# ========== Python / Django ==========
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.eggs/
+
+# 本地 SQLite（Railway 上用 PostgreSQL）
+db.sqlite3
+db.sqlite3-journal
+
+# Django 静态文件收集目录（构建时生成）
+staticfiles/
+
+# ========== Node.js ==========
 node_modules/
 
-# 环境变量（敏感！）
+# ========== 环境变量（敏感！）==========
 .env
 .env.local
 .env.*.local
 
-# 系统文件
+# ========== 系统文件 ==========
 .DS_Store
 Thumbs.db
 
-# IDE
+# ========== IDE ==========
 .vscode/
 .idea/
 *.swp
 *.swo
 
-# 日志
+# ========== 日志 ==========
 *.log
 npm-debug.log*
 yarn-debug.log*
 
-# Vercel 本地缓存
+# ========== 临时文件 ==========
 .vercel/
-
-# Trae 缓存
 .trae-html-share-packages/
-
-# 运行时数据（每实例独立，不应入库）
 data/
-
-# 临时文件
 *.tmp
 *.bak
+
+# ========== 软著生成材料（可选入库）==========
+软著申请材料/
+extract-source.js
+generate-software-doc.js
+
+# ========== 抖音小程序（独立项目，可选入库）==========
+douyin-miniapp/
+
+# ========== 备份目录 ==========
+塔罗牌网站_backup/

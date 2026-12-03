@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}今日运势 · 月相塔罗{% endblock %}
+{% block tab_daily %}is-active{% endblock %}
+
+{% block content %}
+<section class="view">
+  <header class="page-header">
+    <h1>🌙 今日牌</h1>
+    <p class="tagline">{{ today }}</p>
+  </header>
+
+  <div style="max-width:420px;margin:40px auto;text-align:center;">
+    <div class="reading-block" style="text-align:center;">
+      <p class="card-title">🌙 今日牌</p>
+      <p style="color:var(--ink-dim);font-size:14px;margin:16px 0;line-height:1.8;">
+        登录后每天可以抽一张专属今日牌<br/>
+        抽了当天就固定，明天自动刷新
+      </p>
+      <a href="{% url 'accounts:login' %}?next={% url 'daily:today' %}" class="btn btn--primary">登录 / 注册</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

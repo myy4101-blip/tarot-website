@@ -1,0 +1,15 @@
+Django==4.2.11
+python-dotenv>=1.0.0
+
+# Railway PostgreSQL 支持（Railway 是 Linux，能编译）
+psycopg2-binary>=2.9.9
+
+# 生产服务器
+gunicorn>=21.2.0
+whitenoise>=6.6.0
+
+# ========== 说明 ==========
+# - Windows 本地开发：不需要 psycopg2-binary，默认用 SQLite
+# - Railway 部署：NIXPACKS 会自动装 psycopg2-binary（Linux wheel 直接用）
+# - DATABASE_URL 手动解析（config/settings.py 用 urlparse），不需要 dj-database-url
+# - 可选 MySQL：mysql-connector-python>=8.0.0

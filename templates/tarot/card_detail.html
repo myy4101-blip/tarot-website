@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% block title %}{{ card.name_cn }} · 月相塔罗{% endblock %}
+{% block tab_library %}is-active{% endblock %}
+
+{% block content %}
+<section class="view">
+  <header class="page-header">
+    <h1>{{ card.name_cn }} <span style="font-size:16px;color:var(--ink-dim);font-weight:normal;">{{ card.name_en }}</span></h1>
+    <p class="tagline">
+      {{ card.get_category_display }}
+      {% if card.suit_cn %} · {{ card.suit_cn }}{% endif %}
+      {% if card.element %} · {{ card.element }}元素{% endif %}
+      · #{{ card.number }}
+    </p>
+  </header>
+
+  <!-- 简化牌面 SVG -->
+  <div style="display:flex;justify-content:center;margin:10px 0 20px;">
+    <svg viewBox="0 0 120 192" xmlns="http://www.w3.org/2000/svg"
+         style="width:160px;height:260px;color:var(--gold-lo);border:1.5px solid var(--gold);border-radius:14px;
+                background:radial-gradient(circle at 50% 30%, rgba(212,182,106,.1) 0%, transparent 60%),
+                            linear-gradient(180deg, #f3ead0 0%, #e8dcb8 100%);
+                display:flex;flex-direction:column;align-items:center;justify-content:center;">
+      {% if card.category == 'major' %}
+        <circle cx="60" cy="80" r="30" fill="none" stroke="currentColor" stroke-width="2"/>
+        <text x="60" y="88" text-anchor="middle" fill="currentColor" font-size="18" font-weight="bold">{{ card.rank }}</text>
+      {% else %}
+        <text x="60" y="85" text-anchor="middle" fill="currentColor" font-size="36">
+          {% if card.suit == 'wands' %}🔥{% elif card.suit == 'cups' %}💧{% elif card.suit == 'swords' %}⚡{% else %}🪙{% endif %}
+        </text>
+      {% endif %}
+      <text x="60" y="165" text-anchor="middle" fill="#2a1f5c" font-size="10" font-weight="bold">{{ card.name_cn }}</text>
+    </svg>
+  </div>
+
+  <div style="max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:16px;">
+    <!-- 正位含义 -->
+    <div class="reading-block">
+      <div class="card-title">
+        正位 <span class="ori-badge ori-up">正位</span>
+      </div>
+      <p>{{ card.upright_meaning }}</p>
+    </div>
+
+    <!-- 逆位含义 -->
+    <div class="reading-block">
+      <div class="card-title">
+        逆位 <span class="ori-badge ori-rev">逆位</span>
+      </div>
+      <p>{{ card.reversed_meaning }}</p>
+    </div>
+
+    <!-- 关键词 -->
+    <div class="reading-block">
+      <div class="pos-label">关键词</div>
+      <div class="keywords">
+        {% for kw in card.keywords %}<span class="kw">{{ kw }}</span>{% endfor %}
+      </div>
+    </div>
+
+    <!-- 宜/忌 -->
+    {% if card.yi or card.ji %}
+    <div class="reading-block">
+      <div class="pos-label">宜 / 忌</div>
+      <div class="yi-ji">
+        {% if card.yi %}<div class="yi">✨ 宜：{{ card.yi }}</div>{% endif %}
+        {% if card.ji %}<div class="ji">⚠️ 忌：{{ card.ji }}</div>{% endif %}
+      </div>
+    </div>
+    {% endif %}
+
+    <div style="text-align:center;margin-top:10px;">
+      <a href="{% url 'tarot:card_list' %}" class="btn btn--ghost">← 回到牌库</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

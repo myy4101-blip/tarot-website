@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% block title %}今日运势 · 月相塔罗{% endblock %}
+{% block tab_daily %}is-active{% endblock %}
+
+{% block content %}
+<section class="view">
+  <header class="page-header">
+    <h1>🌙 今日牌</h1>
+    <p class="tagline">{{ today }}</p>
+  </header>
+
+  <div class="today-body">
+    <!-- 牌面显示 -->
+    <div class="today-card-display">
+      <div class="card {% if fortune.is_reversed %}reversed{% endif %} card-big" style="position:relative;width:160px;height:260px;">
+        <div class="card-face card-back">
+          <span class="corner tl"></span><span class="corner tr"></span>
+          <span class="corner bl"></span><span class="corner br"></span>
+        </div>
+        <div class="card-face card-front flipped" style="transform:rotateY(180deg);">
+          <div class="card-svg" style="flex:1;display:flex;align-items:center;justify-content:center;font-size:50px;">
+            {% if fortune.card.category == 'major' %}⭐{% elif fortune.card.suit == 'wands' %}🔥{% elif fortune.card.suit == 'cups' %}💧{% elif fortune.card.suit == 'swords' %}⚡{% else %}🪙{% endif %}
+          </div>
+          <div class="card-name">{{ fortune.card.name_cn }}</div>
+          <div class="card-name-en">{{ fortune.card.name_en }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="today-info">
+      <div class="reading-block" style="text-align:center;">
+        <p class="card-title">
+          {{ fortune.card.name_cn }}
+          <span class="ori-badge {% if fortune.is_reversed %}ori-rev{% else %}ori-up{% endif %}">
+            {% if fortune.is_reversed %}逆位{% else %}正位{% endif %}
+          </span>
+        </p>
+        <div class="keywords" style="justify-content:center;">
+          {% for kw in fortune.card.keywords %}
+            <span class="kw">{{ kw }}</span>
+          {% endfor %}
+        </div>
+        <div class="yi-ji">
+          <div class="yi">✨ 宜：{{ fortune.yi_list|join:" · " }}</div>
+          <div class="ji">⚠️ 忌：{{ fortune.ji_list|join:" · " }}</div>
+        </div>
+        <p class="today-why">
+          {% if fortune.is_reversed %}{{ fortune.card.reversed_meaning }}{% else %}{{ fortune.card.upright_meaning }}{% endif %}
+        </p>
+        <p style="font-size:12px;color:var(--ink-dim);margin-top:8px;">
+          ✅ 你今天已经抽过啦，明天会自动刷新
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

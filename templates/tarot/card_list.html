@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+{% block title %}牌库 · 月相塔罗{% endblock %}
+{% block tab_library %}is-active{% endblock %}
+
+{% block content %}
+<section class="view view--library">
+  <header class="page-header">
+    <h1>📚 牌库</h1>
+    <div class="lib-tools">
+      <form method="get" style="margin:0;">
+        <input type="search" name="q" id="lib-search" placeholder="搜索中文名/关键词..." value="{{ q }}" />
+        {% if category %}<input type="hidden" name="category" value="{{ category }}" />{% endif %}
+        {% if suit %}<input type="hidden" name="suit" value="{{ suit }}" />{% endif %}
+      </form>
+    </div>
+  </header>
+
+  <div class="lib-filters">
+    {% for key, label in category_choices %}
+      <a href="?{% if q %}q={{ q }}&{% endif %}category={{ key }}{% if suit %}&suit={{ suit }}{% endif %}"
+         class="lib-filter {% if category == key %}is-active{% endif %}">{{ label }}</a>
+    {% endfor %}
+  </div>
+  {% if category != 'major' and category != 'minor' %}
+  <div class="lib-filters">
+    {% for key, label in suit_choices %}
+      <a href="?{% if q %}q={{ q }}&{% endif %}{% if category %}category={{ category }}&{% endif %}suit={{ key }}"
+         class="lib-filter {% if suit == key %}is-active{% endif %}">{{ label }}</a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="lib-grid">
+    {% for card in cards %}
+      <a href="{% url 'tarot:card_detail' card.number %}" class="lib-item">
+        <div class="mini-card">
+          <svg viewBox="0 0 60 100" xmlns="http://www.w3.org/2000/svg" style="width:40px;height:50px;color:var(--gold-lo);">
+            <!-- 简化的 SVG：大阿卡纳用圆+字母，小阿卡纳用花色符号 -->
+            {% if card.category == 'major' %}
+              <circle cx="30" cy="35" r="16" fill="none" stroke="currentColor" stroke-width="1.5"/>
+              <text x="30" y="40" text-anchor="middle" fill="currentColor" font-size="12" font-weight="bold">{{ card.rank }}</text>
+            {% else %}
+              <text x="30" y="40" text-anchor="middle" fill="currentColor" font-size="20">
+                {% if card.suit == 'wands' %}🔥{% elif card.suit == 'cups' %}💧{% elif card.suit == 'swords' %}⚡{% else %}🪙{% endif %}
+              </text>
+            {% endif %}
+          </svg>
+          <div class="nm">{{ card.name_cn }}</div>
+          <div class="rank">{{ card.suit_cn }}{{ card.rank }}</div>
+        </div>
+        <span class="lb">{{ card.name_cn }}</span>
+      </a>
+    {% empty %}
+      <div class="empty-hint" style="grid-column:1/-1;">没有找到符合条件的牌～</div>
+    {% endfor %}
+  </div>
+
+  <!-- 分页 -->
+  {% if is_paginated %}
+  <div style="display:flex;justify-content:center;gap:8px;margin:20px 0;">
+    {% if page_obj.has_previous %}
+      <a href="?page=1{% if q %}&q={{ q }}{% endif %}{% if category %}&category={{ category }}{% endif %}{% if suit %}&suit={{ suit }}{% endif %}"
+         class="lib-filter">首页</a>
+      <a href="?page={{ page_obj.previous_page_number }}{% if q %}&q={{ q }}{% endif %}{% if category %}&category={{ category }}{% endif %}{% if suit %}&suit={{ suit }}{% endif %}"
+         class="lib-filter">上一页</a>
+    {% endif %}
+    <span class="lib-filter is-active">
+      {{ page_obj.number }} / {{ paginator.num_pages }}
+    </span>
+    {% if page_obj.has_next %}
+      <a href="?page={{ page_obj.next_page_number }}{% if q %}&q={{ q }}{% endif %}{% if category %}&category={{ category }}{% endif %}{% if suit %}&suit={{ suit }}{% endif %}"
+         class="lib-filter">下一页</a>
+      <a href="?page={{ paginator.num_pages }}{% if q %}&q={{ q }}{% endif %}{% if category %}&category={{ category }}{% endif %}{% if suit %}&suit={{ suit }}{% endif %}"
+         class="lib-filter">末页</a>
+    {% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block title %}登录 · 月相塔罗{% endblock %}
+
+{% block content %}
+<section class="view">
+  <header class="page-header">
+    <h1>🌙 登录</h1>
+    <p class="tagline">欢迎回来</p>
+  </header>
+
+  <div style="max-width:360px;margin:20px auto;">
+    <form method="post" class="auth-form">
+      {% csrf_token %}
+      {% if form.errors %}
+        <div class="err">
+          {% for field, errors in form.errors.items %}
+            {% for e in errors %}{{ e }}<br/>{% endfor %}
+          {% endfor %}
+        </div>
+      {% endif %}
+      <h2>🌙 登录</h2>
+      {% for field in form %}
+        {{ field.label_tag }}
+        {{ field }}
+        {% if field.help_text %}<small style="color:var(--ink-dim);">{{ field.help_text }}</small>{% endif %}
+      {% endfor %}
+      <button type="submit">登录</button>
+      <div class="switch">
+        还没有账号？<a href="{% url 'accounts:register' %}">去注册</a>
+      </div>
+      <div style="margin-top:12px;text-align:center;">
+        <a href="{% url 'tarot:card_list' %}" style="color:var(--ink-dim);font-size:13px;">← 先逛逛牌库</a>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}

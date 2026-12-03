@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% block title %}占卜详情 · 月相塔罗{% endblock %}
+{% block tab_history %}is-active{% endblock %}
+
+{% block content %}
+<section class="view">
+  <header class="page-header">
+    <h1>🔮 占卜详情</h1>
+    <p class="tagline">
+      {{ reading.created_at|date:"Y-m-d H:i" }}
+      · {{ reading.get_theme_display }}
+      · {{ reading.get_spread_display }}
+    </p>
+  </header>
+
+  <div style="max-width:560px;margin:0 auto;">
+    {% if reading.question %}
+      <div class="reading-block">
+        <div class="pos-label">💬 你的问题</div>
+        <p style="margin:8px 0;">{{ reading.question }}</p>
+      </div>
+    {% endif %}
+
+    <!-- 每张牌的解读 -->
+    {% for r in batch_readings %}
+      <div class="reading-block">
+        <div class="pos-label">
+          {% if r.position == 'past' %}过去{% elif r.position == 'present' %}现在{% elif r.position == 'future' %}未来{% elif r.position == 'single' %}指引{% else %}{{ r.position }}{% endif %}
+        </div>
+        <div class="card-title">
+          {{ r.card.name_cn }} · {{ r.card.name_en }}
+          <span class="ori-badge {% if r.is_reversed %}ori-rev{% else %}ori-up{% endif %}">
+            {% if r.is_reversed %}逆位{% else %}正位{% endif %}
+          </span>
+        </div>
+        <p>{{ r.interpretation }}</p>
+        <div class="keywords">
+          {% for kw in r.card.keywords %}<span class="kw">{{ kw }}</span>{% endfor %}
+        </div>
+      </div>
+    {% endfor %}
+
+    <!-- 综合解读 -->
+    {% if final_text %}
+      <div class="reading-block">
+        <div class="pos-label">综合解读</div>
+        <p style="white-space:pre-wrap;">{{ final_text }}</p>
+      </div>
+    {% endif %}
+
+    <div style="display:flex;gap:10px;justify-content:center;margin:20px 0;">
+      <a href="{% url 'readings:my_list' %}" class="btn btn--ghost">← 回到记录</a>
+      <form method="post" action="{% url 'readings:delete' reading.pk %}"
+            onsubmit="return confirm('删除这条记录？');">
+        {% csrf_token %}
+        <input type="hidden" name="batch" value="true"/>
+        <button type="submit" class="btn btn--ghost" style="border-color:var(--danger);color:var(--danger);">🗑 删除</button>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}
